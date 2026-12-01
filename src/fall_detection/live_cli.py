@@ -56,6 +56,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--check-models cannot be combined with capture output, preview, alerts or frame limits")
 
     try:
+        if not args.check_models:
+            capture = CaptureConfig(
+                camera=args.camera, video=args.video,
+                max_frames=args.max_frames, fallback_fps=args.fallback_fps,
+            )
         if (args.output is not None and args.latency_report is not None
                 and args.output.resolve() == args.latency_report.resolve()):
             raise ValueError("--output and --latency-report must be distinct paths")
@@ -83,10 +88,6 @@ def main(argv: list[str] | None = None) -> int:
                               "temporal_contract_checked": temporal is not None,
                               "accuracy_validated": False}, allow_nan=False))
             return 0
-        capture = CaptureConfig(
-            camera=args.camera, video=args.video,
-            max_frames=args.max_frames, fallback_fps=args.fallback_fps,
-        )
         with ExitStack() as stack:
             frames = stack.enter_context(open_capture(capture))
             preview = stack.enter_context(LivePreview(temporal_model=temporal is not None)) if args.preview else None
